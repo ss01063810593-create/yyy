@@ -1,92 +1,18 @@
-from flask import Flask, render_template, request, redirect
-import sqlite3
-from datetime import datetime
-import os
-import smtplib
-from email.mime.text import MIMEText
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>후원하기</title>
+</head>
+<body>
 
-app = Flask(__name__, template_folder=os.path.join(os.getcwd(), "templates"))
+<h1>후원하기</h1>
 
-# 🔗 카카오페이 링크
-KAKAOPAY_LINK = "https://qr.kakaopay.com/FbBtiEm15"
+<form action="/donate" method="POST">
+    <input type="text" name="name" placeholder="닉네임">
+    <input type="number" name="amount" placeholder="금액">
+    <button type="submit">후원하기</button>
+</form>
 
-# 📧 이메일 설정 (Gmail 기준)
-EMAIL_ADDRESS = "your_email@gmail.com"        # 보내는 이메일
-EMAIL_PASSWORD = "your_app_password"          # 앱 비밀번호
-RECEIVER_EMAIL = "your_email@gmail.com"       # 받는 이메일
-
-# ✅ DB 생성
-def init_db():
-    conn = sqlite3.connect("donations.db")
-    c = conn.cursor()
-    c.execute("""
-        CREATE TABLE IF NOT EXISTS donations (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT,
-            amount INTEGER,
-            time TEXT
-        )
-    """)
-    conn.commit()
-    conn.close()
-
-init_db()
-
-# ✅ 이메일 알림
-def send_email(name, amount):
-    try:
-        msg = MIMEText(f"💖 {name}님이 {amount}원 후원했습니다!")
-        msg["Subject"] = "후원 알림"
-        msg["From"] = EMAIL_ADDRESS
-        msg["To"] = RECEIVER_EMAIL
-
-        with smtplib.SMTP("smtp.gmail.com", 587) as server:
-            server.starttls()
-            server.login(EMAIL_ADDRESS, EMAIL_PASSWORD)
-            server.send_message(msg)
-
-        print("이메일 전송 성공")
-
-    except Exception as e:
-        print("이메일 에러:", e)
-
-# ✅ 메인 페이지
-@app.route("/")
-def home():
-    return render_template("index.html", kakao_link=KAKAOPAY_LINK)
-
-# ✅ 후원 처리
-@app.route("/donate", methods=["POST"])
-def donate():
-    try:
-        name = request.form.get("name")
-        amount = request.form.get("amount")
-
-        if not name or not amount:
-            return "입력값 없음", 400
-
-        # DB 저장
-        conn = sqlite3.connect("donations.db")
-        c = conn.cursor()
-        c.execute(
-            "INSERT INTO donations (name, amount, time) VALUES (?, ?, ?)",
-            (name, amount, datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-        )
-        conn.commit()
-        conn.close()
-
-        # 📧 이메일 알림
-        send_email(name, amount)
-
-        return redirect(KAKAOPAY_LINK)
-
-    except Exception as e:
-        return f"에러 발생: {str(e)}"
-
-# ✅ 테스트
-@app.route("/test")
-def test():
-    return "서버 정상 작동 중 😎"
-
-if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=10000)
+</body>
+</html>
